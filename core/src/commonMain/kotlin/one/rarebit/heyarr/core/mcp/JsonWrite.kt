@@ -1,7 +1,7 @@
-package one.rarebit.heyarr.desktop.mcp
+package one.rarebit.heyarr.core.mcp
 
 /**
- * The write-side twin of [one.rarebit.heyarr.desktop.net.JsonScan]: a tiny, dependency-free
+ * The write-side twin of [one.rarebit.heyarr.core.net.JsonScan]: a tiny, dependency-free
  * JSON encoder for the request bodies this client sends (JSON-RPC envelopes and REST
  * writes). Same org stance as the readers — no serialization library.
  *
@@ -64,7 +64,7 @@ object JsonWrite {
             c == '\n' -> sb.append("\\n")
             c == '\r' -> sb.append("\\r")
             c == '\t' -> sb.append("\\t")
-            c < ' ' -> sb.append(String.format("\\u%04x", c.code))
+            c < ' ' -> sb.append("\\u" + c.code.toString(16).padStart(4, '0'))
             else -> sb.append(c)
         }
         sb.append('"')

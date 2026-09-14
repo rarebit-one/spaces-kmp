@@ -1,4 +1,4 @@
-package one.rarebit.heyarr.desktop.net
+package one.rarebit.heyarr.core.net
 
 /**
  * An opaque HTTP response: the status code and the raw body string.

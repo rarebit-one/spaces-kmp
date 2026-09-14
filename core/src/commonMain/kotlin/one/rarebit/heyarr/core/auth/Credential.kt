@@ -1,4 +1,4 @@
-package one.rarebit.heyarr.desktop.auth
+package one.rarebit.heyarr.core.auth
 
 /**
  * The credential presented to heyarr on every `/api/v1` call.

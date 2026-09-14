@@ -1,4 +1,4 @@
-package one.rarebit.heyarr.desktop.net
+package one.rarebit.heyarr.core.net
 
 /**
  * JSON string-escape decoder shared by the hand-rolled field readers. Copied from

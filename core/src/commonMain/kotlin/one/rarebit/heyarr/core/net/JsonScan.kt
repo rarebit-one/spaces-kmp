@@ -1,4 +1,4 @@
-package one.rarebit.heyarr.desktop.net
+package one.rarebit.heyarr.core.net
 
 /**
  * Dependency-free JSON scanning primitives behind the hand-rolled readers. Copied from

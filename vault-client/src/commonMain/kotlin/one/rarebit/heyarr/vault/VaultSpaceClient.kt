@@ -1,13 +1,18 @@
-package one.rarebit.heyarr.desktop.vault
+package one.rarebit.heyarr.vault
 
 import one.rarebit.heyarr.core.auth.Credential
 import one.rarebit.heyarr.core.mcp.JsonWrite
+import one.rarebit.heyarr.core.net.HttpResponse
 import one.rarebit.heyarr.core.net.HttpTransport
 import one.rarebit.heyarr.core.net.JsonScan
-import one.rarebit.heyarr.core.vault.KeyHistoryEntry
-import one.rarebit.heyarr.core.vault.PersonalStateId
-import java.net.URLEncoder
-import java.util.Base64
+import kotlin.io.encoding.Base64
+
+/**
+ * The node refused a vault request with HTTP [status]. Space routes answer 401/403/404 alike for
+ * "this credential may not see the space" (heyarr ADR-0104), which [VaultObjects] maps to
+ * [VaultRefException.Forbidden]; anything else is a failure to retry or report.
+ */
+class VaultHttpException(val status: Int, message: String) : Exception(message)
 
 /** One opaque encrypted CRDT change as it rides the wire (§72, ADR-0049). */
 data class EncryptedChange(
@@ -67,11 +72,27 @@ interface VaultSpace {
 }
 
 /**
- * The space lifecycle the custody bootstrap drives (create + read the wrapped-key list) —
- * an interface so [one.rarebit.heyarr.desktop.vault.VaultCustody] fakes it in tests without
- * a live node.
+ * The two reads that open a space ([SpaceOpen]): its wrapped copies with the current key epoch,
+ * and its key history. The narrowest seam, so every client that opens spaces (the desktop's
+ * [VaultSpaceClient], the android app's personal-state client, a test fake) opens them the
+ * same way.
  */
-interface VaultKeys {
+interface SpaceKeySource {
+    /** The space's wrapped copies with its current key epoch (`GET /spaces/{id}/keys`, ADR-0103). */
+    fun spaceKeys(spaceId: String): SpaceKeyList
+
+    /**
+     * The space's key chain (`GET /spaces/{id}/key-history`): one opaque row per rotation, each
+     * sealing the previous key under the next. Never asked for a space at epoch 0.
+     */
+    fun keyHistory(spaceId: String): List<KeyHistoryEntry>
+}
+
+/**
+ * The space lifecycle the custody bootstrap drives (create + read the wrapped-key list) —
+ * an interface so the desktop's `VaultCustody` fakes it in tests without a live node.
+ */
+interface VaultKeys : SpaceKeySource {
     /** The space keys sealed for each recipient — the caller picks its own to unwrap. */
     fun listKeys(spaceId: String): List<WrappedKey>
 
@@ -79,13 +100,9 @@ interface VaultKeys {
      * [listKeys] with the space's current key epoch (ADR-0103). The default is a peer that
      * predates key epochs: every space is at epoch 0.
      */
-    fun spaceKeys(spaceId: String): SpaceKeyList = SpaceKeyList(0, listKeys(spaceId))
+    override fun spaceKeys(spaceId: String): SpaceKeyList = SpaceKeyList(0, listKeys(spaceId))
 
-    /**
-     * The space's key chain (`GET /spaces/{id}/key-history`): one opaque row per rotation, each
-     * sealing the previous key under the next. Never asked for a space at epoch 0.
-     */
-    fun keyHistory(spaceId: String): List<KeyHistoryEntry> = emptyList()
+    override fun keyHistory(spaceId: String): List<KeyHistoryEntry> = emptyList()
 
     /**
      * Mint a space of [kind] with its key wrapped for each recipient in [wrapped]; returns the
@@ -126,7 +143,7 @@ class VaultSpaceClient(
     override fun pullChangesSince(spaceId: String, since: Long): ChangePage {
         val url = changesUrl(baseUrl, spaceId) + if (since > 0) "?since=$since" else ""
         val resp = http.get(url, credential.asHeader())
-        require(resp.status == 200) { "vault: GET changes failed: HTTP ${resp.status}" }
+        expectStatus(resp, 200) { "vault: GET changes failed: HTTP ${resp.status}" }
         val cursor = JsonScan.longField(resp.body, "cursor") ?: 0L
         val array = JsonScan.arrayOf(resp.body, listOf("changes")) ?: return ChangePage(emptyList(), cursor)
         return ChangePage(JsonScan.objectsOf(array, emptyList()).map { parseChange(it) }, cursor)
@@ -151,7 +168,7 @@ class VaultSpaceClient(
             ),
         )
         val resp = http.post(changesUrl(baseUrl, spaceId), body, "application/json", credential.asHeader())
-        require(resp.status == 201) { "vault: POST change failed: HTTP ${resp.status}" }
+        expectStatus(resp, 201) { "vault: POST change failed: HTTP ${resp.status}" }
         val acked = JsonScan.stringField(resp.body, "change_id")
         require(acked == changeId) { "vault: server acked change id $acked, expected $changeId" }
         return changeId
@@ -161,7 +178,7 @@ class VaultSpaceClient(
     fun getSnapshot(spaceId: String): EncryptedSnapshot? {
         val resp = http.get(snapshotUrl(baseUrl, spaceId), credential.asHeader())
         if (resp.status == 404) return null
-        require(resp.status == 200) { "vault: GET snapshot failed: HTTP ${resp.status}" }
+        expectStatus(resp, 200) { "vault: GET snapshot failed: HTTP ${resp.status}" }
         return EncryptedSnapshot(
             spaceId = JsonScan.stringField(resp.body, "space_id") ?: spaceId,
             snapshotId = JsonScan.stringField(resp.body, "snapshot_id") ?: "",
@@ -180,7 +197,7 @@ class VaultSpaceClient(
      */
     override fun spaceKeys(spaceId: String): SpaceKeyList {
         val resp = http.get(keysUrl(baseUrl, spaceId), credential.asHeader())
-        require(resp.status == 200) { "vault: GET keys failed: HTTP ${resp.status}" }
+        expectStatus(resp, 200) { "vault: GET keys failed: HTTP ${resp.status}" }
         val keyEpoch = JsonScan.intField(resp.body, "key_epoch") ?: 0
         val array = JsonScan.arrayOf(resp.body, listOf("wrapped_keys")) ?: return SpaceKeyList(keyEpoch, emptyList())
         return SpaceKeyList(
@@ -198,7 +215,7 @@ class VaultSpaceClient(
     /** The space's opaque key chain, oldest epoch first as the peer serves it (ADR-0103). */
     override fun keyHistory(spaceId: String): List<KeyHistoryEntry> {
         val resp = http.get(keyHistoryUrl(baseUrl, spaceId), credential.asHeader())
-        require(resp.status == 200) { "vault: GET key-history failed: HTTP ${resp.status}" }
+        expectStatus(resp, 200) { "vault: GET key-history failed: HTTP ${resp.status}" }
         val array = JsonScan.arrayOf(resp.body, listOf("entries")) ?: return emptyList()
         return JsonScan.objectsOf(array, emptyList()).map {
             KeyHistoryEntry(
@@ -225,7 +242,7 @@ class VaultSpaceClient(
             ),
         )
         val resp = http.post(spacesUrl(baseUrl), body, "application/json", credential.asHeader())
-        require(resp.status == 201 || resp.status == 200) { "vault: POST /spaces failed: HTTP ${resp.status}" }
+        expectStatus(resp, 201, 200) { "vault: POST /spaces failed: HTTP ${resp.status}" }
         return JsonScan.stringField(resp.body, "id") ?: id
     }
 
@@ -236,14 +253,19 @@ class VaultSpaceClient(
     fun pinPlacement(blobHash: String, peerId: String) {
         val body = JsonWrite.obj(linkedMapOf("blob_hash" to blobHash, "peer_id" to peerId))
         val resp = http.post(placementsUrl(baseUrl), body, "application/json", credential.asHeader())
-        require(resp.status == 200) { "vault: POST placement failed: HTTP ${resp.status}" }
+        expectStatus(resp, 200) { "vault: POST placement failed: HTTP ${resp.status}" }
     }
 
     /** Remove a placement pin (the blob may then be GC'd if it was the last reference). Idempotent. */
     fun unpinPlacement(blobHash: String, peerId: String) {
         val body = JsonWrite.obj(linkedMapOf("blob_hash" to blobHash, "peer_id" to peerId))
         val resp = http.delete(placementsUrl(baseUrl), body, "application/json", credential.asHeader())
-        require(resp.status == 204 || resp.status == 200) { "vault: DELETE placement failed: HTTP ${resp.status}" }
+        expectStatus(resp, 204, 200) { "vault: DELETE placement failed: HTTP ${resp.status}" }
+    }
+
+    /** A refusal keeps its HTTP status ([VaultHttpException]) so a caller can tell "not granted" from a failure. */
+    private inline fun expectStatus(resp: HttpResponse, vararg ok: Int, message: () -> String) {
+        if (resp.status !in ok) throw VaultHttpException(resp.status, message())
     }
 
     private fun parseChange(obj: String) = EncryptedChange(
@@ -253,8 +275,8 @@ class VaultSpaceClient(
         ciphertext = b64d(JsonScan.stringField(obj, "ciphertext") ?: ""),
     )
 
-    private fun b64(bytes: ByteArray): String = Base64.getEncoder().encodeToString(bytes)
-    private fun b64d(s: String): ByteArray = if (s.isEmpty()) ByteArray(0) else Base64.getDecoder().decode(s)
+    private fun b64(bytes: ByteArray): String = Base64.encode(bytes)
+    private fun b64d(s: String): ByteArray = if (s.isEmpty()) ByteArray(0) else Base64.decode(s)
 
     private fun stringArray(array: String?): List<String> {
         if (array == null) return emptyList()
@@ -282,7 +304,7 @@ class VaultSpaceClient(
 
     companion object {
         private fun base(baseUrl: String) = baseUrl.trimEnd('/') + "/api/v1"
-        private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
+        private fun enc(s: String) = encodePathSegment(s)
         fun spacesUrl(baseUrl: String) = base(baseUrl) + "/spaces"
         fun changesUrl(baseUrl: String, spaceId: String) = base(baseUrl) + "/spaces/" + enc(spaceId) + "/changes"
         fun snapshotUrl(baseUrl: String, spaceId: String) = base(baseUrl) + "/spaces/" + enc(spaceId) + "/snapshot"
@@ -291,3 +313,29 @@ class VaultSpaceClient(
         fun placementsUrl(baseUrl: String) = base(baseUrl) + "/vault/placements"
     }
 }
+
+/**
+ * Percent-encode [s] for one URL path segment: every byte of its UTF-8 outside RFC 3986's
+ * unreserved set. A space id is a UUID, which passes through unchanged (as it did under the
+ * JDK's URLEncoder, which this replaces so the client is common code).
+ */
+internal fun encodePathSegment(s: String): String {
+    val sb = StringBuilder(s.length)
+    for (b in s.encodeToByteArray()) {
+        val c = b.toUByte().toInt()
+        val ch = c.toChar()
+        if (ch in UNRESERVED) {
+            sb.append(ch)
+        } else {
+            sb.append('%').append(HEX_UPPER[c / HEX_RADIX]).append(HEX_UPPER[c % HEX_RADIX])
+        }
+    }
+    return sb.toString()
+}
+
+private const val HEX_UPPER = "0123456789ABCDEF"
+
+internal const val HEX_RADIX = 16
+
+// RFC 3986 §2.3 unreserved characters: the only bytes a path segment carries unescaped.
+private val UNRESERVED: Set<Char> = (('A'..'Z') + ('a'..'z') + ('0'..'9') + listOf('-', '.', '_', '~')).toSet()

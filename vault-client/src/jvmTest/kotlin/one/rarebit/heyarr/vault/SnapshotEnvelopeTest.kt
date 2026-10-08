@@ -1,4 +1,4 @@
-package one.rarebit.heyarr.core.vault
+package one.rarebit.heyarr.vault
 
 import one.rarebit.heyarr.core.net.JsonScan
 import java.util.Base64

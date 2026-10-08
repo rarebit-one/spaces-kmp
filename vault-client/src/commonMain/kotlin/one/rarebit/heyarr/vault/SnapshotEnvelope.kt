@@ -1,4 +1,4 @@
-package one.rarebit.heyarr.core.vault
+package one.rarebit.heyarr.vault
 
 /**
  * The authenticated plaintext inside a personal-state snapshot's ciphertext — byte-identical to

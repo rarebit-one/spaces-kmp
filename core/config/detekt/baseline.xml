@@ -1,0 +1,59 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:JsonScan.kt$JsonScan$i &lt; json.length &amp;&amp; (json[i] == ' ' || json[i] == '\t' || json[i] == '\n' || json[i] == '\r' || json[i] == ':')</ID>
+    <ID>ComplexCondition:JsonScan.kt$JsonScan$j &lt; json.length &amp;&amp; (json[j] == ' ' || json[j] == '\t' || json[j] == '\n' || json[j] == '\r')</ID>
+    <ID>ComplexCondition:JsonScan.kt$JsonScan$j &lt; obj.length &amp;&amp; (obj[j] == ' ' || obj[j] == '\t' || obj[j] == '\n' || obj[j] == '\r' || obj[j] == ':')</ID>
+    <ID>CyclomaticComplexMethod:JsonScan.kt$JsonScan$fun stringMap(json: String, key: String): Map&lt;String, String&gt;</ID>
+    <ID>CyclomaticComplexMethod:JsonScan.kt$JsonScan$private fun topLevelKey(json: String, key: String): Int?</ID>
+    <ID>CyclomaticComplexMethod:JsonWrite.kt$JsonWrite$@Suppress("UNCHECKED_CAST") private fun writeValue(sb: StringBuilder, v: Any?)</ID>
+    <ID>LongParameterList:Blake3.kt$Blake3$(s: IntArray, a: Int, b: Int, c: Int, d: Int, mx: Int, my: Int)</ID>
+    <ID>LoopWithTooManyJumpStatements:JsonScan.kt$JsonScan$for</ID>
+    <ID>LoopWithTooManyJumpStatements:JsonScan.kt$JsonScan$while</ID>
+    <ID>MagicNumber:Blake3.kt$Blake3.ChunkState$8</ID>
+    <ID>MagicNumber:Blake3.kt$Blake3.Hasher$54</ID>
+    <ID>MagicNumber:Blake3.kt$Blake3.Output$0xFF</ID>
+    <ID>MagicNumber:Blake3.kt$Blake3.Output$4</ID>
+    <ID>MagicNumber:Blake3.kt$Blake3.Output$8</ID>
+    <ID>MagicNumber:Blake3.kt$Blake3$0xFF</ID>
+    <ID>MagicNumber:Blake3.kt$Blake3$0xFFFFFFFFL</ID>
+    <ID>MagicNumber:Blake3.kt$Blake3$10</ID>
+    <ID>MagicNumber:Blake3.kt$Blake3$11</ID>
+    <ID>MagicNumber:Blake3.kt$Blake3$12</ID>
+    <ID>MagicNumber:Blake3.kt$Blake3$13</ID>
+    <ID>MagicNumber:Blake3.kt$Blake3$14</ID>
+    <ID>MagicNumber:Blake3.kt$Blake3$15</ID>
+    <ID>MagicNumber:Blake3.kt$Blake3$16</ID>
+    <ID>MagicNumber:Blake3.kt$Blake3$24</ID>
+    <ID>MagicNumber:Blake3.kt$Blake3$3</ID>
+    <ID>MagicNumber:Blake3.kt$Blake3$32</ID>
+    <ID>MagicNumber:Blake3.kt$Blake3$4</ID>
+    <ID>MagicNumber:Blake3.kt$Blake3$5</ID>
+    <ID>MagicNumber:Blake3.kt$Blake3$6</ID>
+    <ID>MagicNumber:Blake3.kt$Blake3$7</ID>
+    <ID>MagicNumber:Blake3.kt$Blake3$8</ID>
+    <ID>MagicNumber:Blake3.kt$Blake3$9</ID>
+    <ID>MagicNumber:HttpTransport.kt$HttpTransport$405</ID>
+    <ID>MagicNumber:JdkHttpTransport.kt$JdkHttpTransport$15</ID>
+    <ID>MagicNumber:JdkHttpTransport.kt$JdkHttpTransport$30</ID>
+    <ID>MagicNumber:JsonEscapes.kt$JsonEscapes$16</ID>
+    <ID>MagicNumber:JsonEscapes.kt$JsonEscapes$5</ID>
+    <ID>MagicNumber:JsonEscapes.kt$JsonEscapes$6</ID>
+    <ID>MagicNumber:JsonWrite.kt$JsonWrite$16</ID>
+    <ID>MagicNumber:JsonWrite.kt$JsonWrite$4</ID>
+    <ID>NestedBlockDepth:Blake3.kt$Blake3.Output$fun rootBytes(outLen: Int): ByteArray</ID>
+    <ID>NestedBlockDepth:JsonArrays.kt$JsonArrays$fun parseStrings(array: String): List&lt;String&gt;</ID>
+    <ID>NestedBlockDepth:JsonScan.kt$JsonScan$fun sliceBalanced(s: String, start: Int, open: Char, close: Char): String?</ID>
+    <ID>NestedBlockDepth:JsonScan.kt$JsonScan$private fun topLevelKey(json: String, key: String): Int?</ID>
+    <ID>ReturnCount:JsonEscapes.kt$JsonEscapes$fun append(sb: StringBuilder, json: String, i: Int): Int</ID>
+    <ID>ReturnCount:JsonScan.kt$JsonScan$fun arrayOf(body: String, keys: List&lt;String&gt;): String?</ID>
+    <ID>ReturnCount:JsonScan.kt$JsonScan$fun doubleField(json: String, key: String): Double?</ID>
+    <ID>ReturnCount:JsonScan.kt$JsonScan$fun longField(json: String, key: String): Long?</ID>
+    <ID>ReturnCount:JsonScan.kt$JsonScan$fun objectAt(json: String, key: String): String?</ID>
+    <ID>ReturnCount:JsonScan.kt$JsonScan$fun stringField(json: String, key: String): String?</ID>
+    <ID>ReturnCount:JsonScan.kt$JsonScan$fun stringMap(json: String, key: String): Map&lt;String, String&gt;</ID>
+    <ID>TooManyFunctions:JsonScan.kt$JsonScan</ID>
+    <ID>WildcardImport:JdkHttpTransport.kt$import one.rarebit.heyarr.core.net.*</ID>
+  </CurrentIssues>
+</SmellBaseline>

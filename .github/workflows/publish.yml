@@ -1,0 +1,81 @@
+name: publish
+
+# Publishes every artifact to this repo's GitHub Packages registry: one.rarebit.spaces:core and
+# :vault-client (jvm + android variants + metadata), :catalog, and the build-logic plugins (with
+# their plugin markers). Modelled on heyarr-kmp's lib-v* publish.yml.
+#
+# Triggers on a pushed `v*` tag (or a dispatch against one). Before publishing it (1) fails unless
+# the tag equals `v` + the `spaces` version in gradle/libs.versions.toml — a tag must never push a
+# different version (or 409 against an existing one) — and (2) re-runs the tests on the tagged commit.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Resolves void-which-binds-client (packages: read is implied by write) and publishes here.
+      GITHUB_ACTOR: ${{ github.actor }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # The android variants need the SDK (its presence switches the android targets on).
+      - name: Accept Android SDK licenses
+        run: yes | "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+        with:
+          cache-disabled: true # release path: no Gradle cache restore (cache poisoning)
+
+      - name: Tag must equal the spaces version
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          version="$(sed -n 's/^spaces = "\(.*\)"$/\1/p' gradle/libs.versions.toml)"
+          test -n "$version" || { echo "::error::no spaces version in gradle/libs.versions.toml"; exit 1; }
+          if [ -z "$TAG" ]; then
+            echo "::error::run publish from a v$version tag, not a branch"
+            exit 1
+          fi
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::tag $TAG does not match the spaces version $version (expected v$version)"
+            exit 1
+          fi
+          echo "tag $TAG matches version $version"
+
+      - name: Test before publishing
+        run: |
+          ./gradlew -p build-logic test --no-daemon --stacktrace
+          ./gradlew :core:jvmTest :vault-client:jvmTest :vault-client:testAndroidHostTest --no-daemon --stacktrace
+
+      - name: Publish the libraries and the catalog
+        run: >-
+          ./gradlew :core:publishAllPublicationsToGitHubPackagesRepository
+          :vault-client:publishAllPublicationsToGitHubPackagesRepository
+          :catalog:publishAllPublicationsToGitHubPackagesRepository
+          --no-daemon --stacktrace
+
+      - name: Publish the convention plugins
+        run: ./gradlew -p build-logic publishAllPublicationsToGitHubPackagesRepository --no-daemon --stacktrace

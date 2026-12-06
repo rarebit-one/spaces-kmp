@@ -27,6 +27,10 @@ Rules:
 - **Never change a wire label or a golden vector.** The vectors under `src/jvmTest/resources/vault/`
   are copies of heyarr-core's and void-which-binds-go's; re-copy them, never edit them. Labels that
   say "heyarr" are protocol constants: never rename them.
+- **Wire parsers are held to heyarr-core's OpenAPI document.** `:core`'s `OpenApiContractTest` reads
+  every module's sources as text and fails when a parser reads a key its endpoint does not declare in
+  the vendored spec (`core/src/jvmTest/resources/openapi/`, refreshed by `scripts/refresh-openapi-spec.sh`;
+  `openapi-contract.yml` checks heyarr-core main weekly). Map every new JSON reader there.
 - **Never re-derive a Voidbind wire format.** Device credentials and the AEADs belong to
   `void-which-binds-client`.
 - **The public API is a contract with other repos.** Bump `spaces` in `gradle/libs.versions.toml`
@@ -49,7 +53,8 @@ JDK 21. Builds resolve the `void-which-binds-client` from GitHub Packages, so th
   Fix new findings instead of regenerating a baseline.
 
 CI: `ci.yml` (build, tests and lint on every PR and on main; the `ci` job is the required check),
-`pin-gate.yml` (the org's Actions pinning gate), `publish.yml` (a `v*` tag publishes to GitHub Packages).
+`pin-gate.yml` (the org's Actions pinning gate), `openapi-contract.yml` (weekly: the parsers against
+heyarr-core main's spec), `publish.yml` (a `v*` tag publishes to GitHub Packages).
 
 ## Conventions
 

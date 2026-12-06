@@ -3,8 +3,7 @@ version: 2
 # settings.gradle.kts resolves one.rarebit.voidwhichbinds from GitHub Packages
 # (https://maven.pkg.github.com/rarebit-one/*), which needs credentials even for
 # public packages. Dependabot never sees CI's GITHUB_TOKEN, and without this
-# block a 401 there fails the WHOLE gradle update, not just that artifact
-# (sidekick-labs/sidekick-companion-kit hit exactly this).
+# block a 401 there fails the WHOLE gradle update, not just that artifact.
 registries:
   github-packages-rarebit-one:
     type: maven-repository

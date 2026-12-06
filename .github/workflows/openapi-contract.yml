@@ -1,0 +1,56 @@
+name: openapi-contract
+
+# The hand-written wire parsers (VaultSpaceClient's) held to heyarr-core's OpenAPI document.
+#
+# On every PR and main push the contract runs inside ci.yml (it is part of :core:jvmTest, against
+# the vendored spec). This workflow adds the `upstream` check, moved here from heyarr-kmp with the
+# space client: weekly (and on demand) against heyarr-core's CURRENT main, it fails when main's spec
+# breaks a parser here, and warns when the vendored copy is merely behind.
+on:
+  schedule:
+    - cron: "41 4 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: openapi-contract-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  upstream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # :core resolves void-which-binds-client from GitHub Packages (see settings.gradle.kts).
+      GITHUB_ACTOR: ${{ github.actor }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+      - name: Is the vendored spec behind heyarr-core main?
+        id: behind
+        run: |
+          python3 -c 'import yaml' 2>/dev/null || pip install --user pyyaml
+          if scripts/refresh-openapi-spec.sh --check main; then
+            echo "behind=false" >>"$GITHUB_OUTPUT"
+          else
+            echo "behind=true" >>"$GITHUB_OUTPUT"
+            echo "::warning title=openapi spec behind::The vendored spec differs from heyarr-core main — run scripts/refresh-openapi-spec.sh and open a PR."
+          fi
+      # JVM-only on purpose: with no SDK in the environment the libraries build JVM-only.
+      - name: Contract test against heyarr-core main's spec
+        if: steps.behind.outputs.behind == 'true'
+        run: |
+          scripts/refresh-openapi-spec.sh main
+          git diff --stat
+          unset ANDROID_HOME ANDROID_SDK_ROOT
+          ./gradlew :core:jvmTest --tests 'one.rarebit.spaces.contract.*' --no-daemon --stacktrace

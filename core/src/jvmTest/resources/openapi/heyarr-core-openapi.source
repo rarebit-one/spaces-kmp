@@ -1,0 +1,5 @@
+# Vendored by scripts/refresh-openapi-spec.sh — do not edit by hand.
+repo=rarebit-one/heyarr-core
+path=api/openapi.yaml
+commit=46e85c7e39afa428c6f17794086f980b2697091c
+yaml_blob=b7de5cfc4f40d9241f45f1e140ba687cd250eeda

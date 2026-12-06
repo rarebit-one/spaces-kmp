@@ -1,0 +1,66 @@
+# The shared version catalog: this repo's own build reads it, build-logic bakes its defaults from it,
+# and it is published as one.rarebit.spaces:catalog so the apps can take the same toolchain and the
+# matching library versions from one place:
+#
+#   dependencyResolutionManagement {
+#       versionCatalogs { create("spaces") { from("one.rarebit.spaces:catalog:<version>") } }
+#   }
+#
+# Toolchain: Kotlin 2.4.21, Gradle 9.9, AGP 9.5, JDK 21 (Android bytecode stays at Java 17).
+
+[versions]
+# This repo's release version: every published artifact (core, vault-client, catalog and the
+# build-logic plugins) carries it. A `v<spaces>` tag publishes it (.github/workflows/publish.yml
+# refuses any other tag). Bump on any API- or wire-affecting change.
+spaces = "0.1.0"
+kotlin = "2.4.21"
+# AGP 9: built-in Kotlin (no kotlin-android plugin) and, for the KMP library modules, the
+# Android-KMP library plugin (com.android.kotlin.multiplatform.library) — AGP 9 refuses
+# com.android.library beside kotlin.multiplatform.
+agp = "9.5.2"
+# The Android levels both apps build at. build-logic's kmp-library plugin uses them for every
+# library's android target.
+android-compileSdk = "37"
+android-minSdk = "33"
+# void-which-binds-kmp's published client (GitHub Packages): the device credential and the
+# space/change/frame AEADs. One version for every consumer.
+void-which-binds-client = "0.12.0"
+# cryptography-kotlin: a provider must be registered at runtime for voidbind's crypto (tests).
+cryptography = "0.6.0"
+coroutines = "1.11.0"
+# Lint. detekt 1.23.8 embeds the Kotlin 2.0.21 compiler; its own `detekt` classpath is pinned to
+# that (build-logic's lint plugin), independent of the project's Kotlin.
+ktlintGradle = "14.2.0"
+ktlint = "1.8.0"
+detekt = "1.23.8"
+detektKotlin = "2.0.21"
+
+[libraries]
+spaces-core = { module = "one.rarebit.spaces:core", version.ref = "spaces" }
+spaces-vault-client = { module = "one.rarebit.spaces:vault-client", version.ref = "spaces" }
+void-which-binds-client = { module = "one.rarebit.voidwhichbinds:void-which-binds-client", version.ref = "void-which-binds-client" }
+cryptography-core = { module = "dev.whyoleg.cryptography:cryptography-core", version.ref = "cryptography" }
+cryptography-provider-optimal = { module = "dev.whyoleg.cryptography:cryptography-provider-optimal", version.ref = "cryptography" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "coroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+
+# The Gradle plugins build-logic applies, as dependencies of build-logic itself.
+gradle-plugin-kotlin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+gradle-plugin-android = { module = "com.android.tools.build:gradle", version.ref = "agp" }
+gradle-plugin-ktlint = { module = "org.jlleitschuh.gradle:ktlint-gradle", version.ref = "ktlintGradle" }
+gradle-plugin-detekt = { module = "io.gitlab.arturbosch.detekt:detekt-gradle-plugin", version.ref = "detekt" }
+
+[plugins]
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+android-kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
+android-application = { id = "com.android.application", version.ref = "agp" }
+ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintGradle" }
+detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
+# build-logic's convention plugins (published with the libraries).
+spaces-settings = { id = "one.rarebit.spaces.settings", version.ref = "spaces" }
+spaces-lint = { id = "one.rarebit.spaces.lint", version.ref = "spaces" }
+spaces-kmp-library = { id = "one.rarebit.spaces.kmp-library", version.ref = "spaces" }

@@ -13,11 +13,11 @@
 # build-logic plugins) carries it. A `v<spaces>` tag publishes it (.github/workflows/publish.yml
 # refuses any other tag). Bump on any API- or wire-affecting change.
 spaces = "0.1.0"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 # AGP 9: built-in Kotlin (no kotlin-android plugin) and, for the KMP library modules, the
 # Android-KMP library plugin (com.android.kotlin.multiplatform.library) — AGP 9 refuses
 # com.android.library beside kotlin.multiplatform.
-agp = "9.5.2"
+agp = "9.5.3"
 # The Android levels both apps build at. build-logic's kmp-library plugin uses them for every
 # library's android target.
 android-compileSdk = "37"

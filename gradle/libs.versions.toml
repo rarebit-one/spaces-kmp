@@ -13,18 +13,18 @@
 # build-logic plugins) carries it. A `v<spaces>` tag publishes it (.github/workflows/publish.yml
 # refuses any other tag). Bump on any API- or wire-affecting change.
 spaces = "0.1.0"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 # AGP 9: built-in Kotlin (no kotlin-android plugin) and, for the KMP library modules, the
 # Android-KMP library plugin (com.android.kotlin.multiplatform.library) — AGP 9 refuses
 # com.android.library beside kotlin.multiplatform.
-agp = "9.5.2"
+agp = "9.5.3"
 # The Android levels both apps build at. build-logic's kmp-library plugin uses them for every
 # library's android target.
 android-compileSdk = "37"
 android-minSdk = "33"
 # void-which-binds-kmp's published client (GitHub Packages): the device credential and the
 # space/change/frame AEADs. One version for every consumer.
-void-which-binds-client = "0.12.0"
+void-which-binds-client = "0.13.0"
 # cryptography-kotlin: a provider must be registered at runtime for voidbind's crypto (tests).
 cryptography = "0.6.0"
 coroutines = "1.11.0"
